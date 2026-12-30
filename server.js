@@ -101,6 +101,7 @@ app.use((err, req, res, next) => {
     return res.status(400).json({ error: "Invalid JSON request body." });
   next(err);
 });
+app.get("/", (req, res) => res.redirect("/index.html"));
 app.use(express.static("public"));
 for (const file of [
   "booking.js",

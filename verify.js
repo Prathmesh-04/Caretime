@@ -34,6 +34,14 @@ server.once("exit", (code) => {
 });
 server.stdout.once("data", async () => {
   try {
+    const homepage = await fetch("http://127.0.0.1:39752/", {
+      redirect: "manual",
+    });
+    assert.equal(homepage.status, 302);
+    assert.equal(homepage.headers.get("location"), "/index.html");
+    const index = await fetch("http://127.0.0.1:39752/index.html");
+    assert.equal(index.status, 200);
+
     const login = async (role) =>
       (
         await request("", "login", {
