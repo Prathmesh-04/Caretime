@@ -23,7 +23,7 @@ async function init() {
   for (const sql of [
     "users(id " +
       id +
-      ",name VARCHAR(90),email VARCHAR(120) UNIQUE,pw VARCHAR(100),role VARCHAR(20),active INT DEFAULT 1,ver INT DEFAULT 0,field VARCHAR(60),city VARCHAR(70),fee INT,years INT,degree VARCHAR(80),resetHash VARCHAR(70),expires BIGINT)",
+      ",name VARCHAR(90),email VARCHAR(120) UNIQUE,pw VARCHAR(100),role VARCHAR(20),active INT DEFAULT 1,ver INT DEFAULT 0,field VARCHAR(60),city VARCHAR(70),fee INT,years INT,degree VARCHAR(80),resetHash VARCHAR(70),expires BIGINT,phone VARCHAR(10),age INT)",
     "visits(id " +
       id +
       ",patient INT,doctor INT,daystr VARCHAR(10),tm VARCHAR(5),status VARCHAR(16),livekey VARCHAR(70) UNIQUE,reminded INT DEFAULT 0, FOREIGN KEY(patient) REFERENCES users(id), FOREIGN KEY(doctor) REFERENCES users(id))",
@@ -34,6 +34,13 @@ async function init() {
     "settings(id INT PRIMARY KEY,cutoff INT,reminder INT)",
   ])
     await query("CREATE TABLE IF NOT EXISTS " + sql);
+  // Add the newer columns to databases created by an earlier version.
+  for (const column of ["phone VARCHAR(10)", "age INT"])
+    try {
+      await query("ALTER TABLE users ADD COLUMN " + column);
+    } catch (e) {
+      if (!/duplicate column/i.test(e.message)) throw e;
+    }
   if (!(await one("SELECT id FROM settings")))
     await query("INSERT INTO settings VALUES(1,120,24)");
   if (!(await one("SELECT id FROM users"))) {

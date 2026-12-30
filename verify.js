@@ -47,6 +47,8 @@ server.stdout.once("data", async () => {
     const second = (
       await request("", "register", {
         name: "Second",
+        age: "30",
+        phone: "9876543210",
         email: "second@example.test",
         password: "Demo@123",
         accept: true,
@@ -168,6 +170,8 @@ server.stdout.once("data", async () => {
     const spaced = (
       await request("", "register", {
         name: "Spaced",
+        age: "30",
+        phone: "9876501234",
         email: "spaced@example.test",
         password: "  Demo@123  ",
         accept: true,
@@ -184,7 +188,7 @@ server.stdout.once("data", async () => {
       password: "  Demo@123  ",
     });
 
-    await request("", "reset", { key: "bad", password: "NewPassword1" }, true);
+    await request("", "reset", { key: "bad", password: "NewPass1" }, true);
     await request(spaced, "logout");
     const afterLogout = await fetch("http://127.0.0.1:39752/api/state", {
       method: "POST",
@@ -195,6 +199,30 @@ server.stdout.once("data", async () => {
       body: "{}",
     });
     assert.equal(afterLogout.status, 401);
+
+    const valid = {
+      name: "Rahul Sharma",
+      age: "30",
+      phone: "9123456780",
+      email: "rules@example.test",
+      password: "Pass@1234",
+      accept: true,
+    };
+    for (const bad of [
+      { name: "Anita123" },
+      { age: "" },
+      { age: "abc" },
+      { age: "0" },
+      { age: "121" },
+      { phone: "987654321" },
+      { phone: "98765abcde" },
+      { email: "9123456780" },
+      { password: "Abcd@12" },
+      { password: "Abcd@1234567890XY" },
+    ])
+      await request("", "register", { ...valid, ...bad }, true);
+    await request("", "register", valid);
+    await request("", "login", { email: valid.phone, password: valid.password });
 
     console.log("API checks passed.");
   } catch (e) {

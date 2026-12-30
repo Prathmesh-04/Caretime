@@ -116,6 +116,30 @@ for (const file of [
 function token(u) {
   return jwt.sign({ id: u.id, ver: u.ver }, secret, { expiresIn: "6h" });
 }
+// Patient registration rules; each message matches the black box test document.
+function checkRegistration({ name, age, phone, mail, pw }) {
+  need(name, "Error: name is required");
+  need(/^[A-Za-z ]+$/.test(name), "Error: only letters and spaces allowed");
+  need(name.length <= 60, "Error: name must be 60 characters or fewer");
+  need(age, "Error: age is required");
+  need(/^-?\d+$/.test(age), "Error: age must be a whole number");
+  need(+age >= 1 && +age <= 120, "Error: age must be 1 to 120");
+  need(phone, "Error: phone number is required");
+  need(/^\d+$/.test(phone), "Error: only digits allowed");
+  need(phone.length === 10, "Error: phone must have 10 digits");
+  need(mail, "Error: email is required");
+  need(
+    mail.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail),
+    "Error: invalid email",
+  );
+  checkPassword(pw);
+}
+function checkPassword(pw) {
+  need(
+    pw.length >= 8 && pw.length <= 16 && pw.trim().length > 0,
+    "Error: password must be 8 to 16 characters",
+  );
+}
 const validContact = (x) =>
   x.length <= 120 && /^(?:[^\s@]+@[^\s@]+\.[^\s@]+|\d{10})$/.test(x);
 async function api(req) {
@@ -124,30 +148,36 @@ async function api(req) {
     mail = clean(b.email).toLowerCase(),
     pw = typeof b.password === "string" ? b.password : "",
     name = clean(b.name);
-  const validate = () =>
+  if (op === "register") {
+    const age = clean(b.age),
+      phone = clean(b.phone);
+    checkRegistration({ name, age, phone, mail, pw });
+    need(b.accept, "Error: accept the demo terms");
     need(
-      pw.length >= 8 && pw.length <= 64 && pw.trim().length > 0,
-      "Use 8 to 64 characters for the password",
+      !(await one("SELECT id FROM users WHERE email=?", mail)),
+      "This contact is registered",
     );
-  if (op === "register" || op === "login") {
+    await q(
+      "INSERT INTO users(name,email,pw,role,phone,age) VALUES(?,?,?,'patient',?,?)",
+      name,
+      mail,
+      await bcrypt.hash(pw, 10),
+      phone,
+      Number(age),
+    );
+    const u = await one("SELECT * FROM users WHERE email=?", mail);
+    await notify(u.id, "Your patient account is ready.");
+    return { token: token(u) };
+  }
+  if (op === "login") {
     need(validContact(mail), "Enter a valid email or 10-digit phone");
     let u = await one("SELECT * FROM users WHERE email=?", mail);
-    if (op === "register") {
-      validate();
-      need(
-        name && name.length <= 60 && b.accept,
-        "Enter your name and accept the demo terms",
-      );
-      need(!u, "This contact is registered");
-      await q(
-        "INSERT INTO users(name,email,pw,role) VALUES(?,?,?,'patient')",
-        name,
-        mail,
-        await bcrypt.hash(pw, 10),
-      );
-      u = await one("SELECT * FROM users WHERE email=?", mail);
-      await notify(u.id, "Your patient account is ready.");
-    } else need(u?.active && (await bcrypt.compare(pw, u.pw)), "Invalid login");
+    if (!u) {
+      // Phone sign-in works only when exactly one account has that number.
+      const owners = await q("SELECT * FROM users WHERE phone=?", mail);
+      if (owners.length === 1) u = owners[0];
+    }
+    need(u?.active && (await bcrypt.compare(pw, u.pw)), "Invalid login");
     return { token: token(u) };
   }
   if (op === "forgot") {
@@ -179,7 +209,7 @@ async function api(req) {
     return {};
   }
   if (op === "reset") {
-    validate();
+    checkPassword(pw);
     const key = clean(b.key);
     need(key.length >= 32, "Invalid or expired link");
     const target = await one(
@@ -427,7 +457,7 @@ async function api(req) {
         id,
       );
     } else {
-      validate();
+      checkPassword(pw);
       await q(
         "INSERT INTO users(name,email,role,active,field,city,fee,years,degree,pw) VALUES(?,?,?,?,?,?,?,?,?,?)",
         ...vals,

@@ -123,8 +123,8 @@ function login() {
  <svg viewBox="0 0 320 136" aria-hidden="true"><circle cx="241" cy="70" r="64" fill="#ffffff12"/><path d="M0 79 H69 Q76 79 80 68 L93 43 L110 109 L134 12 L155 85 L169 61 L179 79 H267" fill="none" stroke="#a5efdc" strokeWidth="4" strokeLinejoin="round"/><circle cx="268" cy="79" r="7" fill="#a5efdc"/></svg>
  <small>Local clinic demo · Use fictional details only</small></div>
  <div className="login" key=${mode}><h2>${reg ? "Create patient account" : reset ? "Set a new password" : forgot ? "Reset password" : "Welcome back"}</h2>
- <form onSubmit=${form((b) => act(mode, { ...b, key: location.hash.slice(7) }, forgot ? "If eligible, check your email." : reset ? "Password updated" : ""))}>
- ${reg && input("Full name", "name")}${!reset && input(forgot ? "Registered email" : "Email or phone", "email")}${!forgot && input(reg || reset ? "Password (8+ characters)" : "Password", "password", "password")}
+ <form noValidate=${reg} onSubmit=${form((b) => act(mode, { ...b, key: location.hash.slice(7) }, forgot ? "If eligible, check your email." : reset ? "Password updated" : reg ? "Registration accepted" : ""))}>
+ ${reg && input("Full name", "name")}${reg && input("Age", "age")}${reg && input("Phone number", "phone", "tel")}${!reset && input(forgot ? "Registered email" : reg ? "Email" : "Email or phone", "email")}${!forgot && input(reg || reset ? "Password (8 to 16 characters)" : "Password", "password", "password")}
  ${reg && h`<label><input type="checkbox" name="accept" required/> I agree to use fictional data. This local demo stores account and booking details for clinic management.</label>`}
  <button className="primary">${reg ? "Create account" : forgot ? "Send reset link" : reset ? "Update password" : "Sign in →"}</button></form>
  <div className="rowx spread">${button(
