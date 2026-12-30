@@ -103,17 +103,11 @@ app.use((err, req, res, next) => {
 });
 app.get("/", (req, res) => res.redirect("/index.html"));
 app.use(express.static("public"));
-for (const file of [
-  "booking.js",
-  "tests.js",
-  "node_modules/react/umd/react.production.min.js",
-  "node_modules/react-dom/umd/react-dom.production.min.js",
-  "node_modules/htm/dist/htm.umd.js",
-  "node_modules/bootstrap/dist/css/bootstrap.min.css",
-])
-  app.get("/" + file.split("/").pop(), (req, res) =>
-    res.sendFile(__dirname + "/" + file),
-  );
+// The browser libraries live in public/. These two files stay in the project root;
+// requiring tests.js makes Vercel include it in the deployment (booking.js is above).
+require("./tests");
+for (const file of ["booking.js", "tests.js"])
+  app.get("/" + file, (req, res) => res.sendFile(__dirname + "/" + file));
 function token(u) {
   return jwt.sign({ id: u.id, ver: u.ver }, secret, { expiresIn: "6h" });
 }

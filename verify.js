@@ -41,6 +41,12 @@ server.stdout.once("data", async () => {
     assert.equal(homepage.headers.get("location"), "/index.html");
     const index = await fetch("http://127.0.0.1:39752/index.html");
     assert.equal(index.status, 200);
+    for (const [, asset] of (await index.text()).matchAll(/(?:src|href)="([^"]+)"/g))
+      assert.equal(
+        (await fetch("http://127.0.0.1:39752" + asset)).status,
+        200,
+        asset,
+      );
 
     const login = async (role) =>
       (
