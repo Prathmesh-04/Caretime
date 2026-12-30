@@ -34,3 +34,5 @@ Runs `run-tests.js` (updates `Set-5-Results.csv`) and `verify.js` (API tests aga
 ## Environment variables
 
 See `.env.example`. Do not commit `.env` or `*.sqlite` files. See `README.txt` for viva notes.
+
+On Vercel, SQLite uses `/tmp/clinic.sqlite` by default so the demo can start. Vercel temporary storage is not persistent and may differ between function instances; use `MYSQL_URL` with a managed MySQL database if data must persist.

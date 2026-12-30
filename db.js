@@ -16,7 +16,8 @@ async function init() {
   db = mysql
     ? require("mysql2/promise").createPool(process.env.MYSQL_URL)
     : new (require("node:sqlite").DatabaseSync)(
-        process.env.DB_FILE || "clinic.sqlite",
+        process.env.DB_FILE ||
+          (process.env.VERCEL ? "/tmp/clinic.sqlite" : "clinic.sqlite"),
       );
   if (!mysql) db.exec("PRAGMA foreign_keys = ON;");
   const id = mysql ? "INT PRIMARY KEY AUTO_INCREMENT" : "INTEGER PRIMARY KEY";
